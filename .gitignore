@@ -8,6 +8,7 @@ cache/
 
 # Персональные данные игроков, которые не должны попадать в историю проекта.
 **/playerdata/
+**/players/
 **/stats/
 **/advancements/
 usercache.json
