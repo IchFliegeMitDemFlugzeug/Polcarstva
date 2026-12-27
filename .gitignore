@@ -1,0 +1,30 @@
+# Логи и временные файлы сервера.
+logs/
+crash-reports/
+cache/
+
+# Файл блокировки мира, создаваемый во время работы сервера.
+**/session.lock
+
+# Персональные данные игроков, которые не должны попадать в историю проекта.
+**/playerdata/
+**/stats/
+**/advancements/
+usercache.json
+ops.json
+whitelist.json
+banned-ips.json
+banned-players.json
+
+# Локальные резервные копии.
+backup/
+backups/
+
+# Скомпилированные артефакты и временные каталоги.
+build/
+dist/
+tmp/
+
+# Исходные большие архивы карт лучше хранить в Git LFS или Releases.
+assets/source/*.zip
+assets/source/*.7z
