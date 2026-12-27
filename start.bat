@@ -2,6 +2,20 @@
 REM Переходим в папку, где лежит этот BAT-файл.
 cd /d "%~dp0"
 
+REM Перед запуском проверяем и при необходимости устанавливаем новую версию finalworld.
+REM Скрипт пропускает установку, если текущий мир уже имеет актуальный маркер сборки.
+if not exist "prepare-finalworld.ps1" (
+    echo [ERROR] Не найден prepare-finalworld.ps1.
+    pause
+    exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "prepare-finalworld.ps1"
+if errorlevel 1 (
+    echo [ERROR] Не удалось установить finalworld.
+    pause
+    exit /b 1
+)
+
 REM Проверяем наличие Java в системном PATH.
 where java >nul 2>nul
 if errorlevel 1 (
