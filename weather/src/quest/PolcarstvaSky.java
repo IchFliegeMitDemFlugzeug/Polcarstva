@@ -21,6 +21,12 @@ public final class PolcarstvaSky extends JavaPlugin {
         if (!root.getFileName().toString().equals("polcarstva-v3") ||
             !java.nio.file.Files.isRegularFile(root.resolve(".polcarstva_build"))) return;
         quest=getServer().getWorlds().getFirst();
+        try {
+            TerrainCorrection.apply(this, quest, root);
+        } catch (java.io.IOException e) {
+            // Без маркера следующая загрузка безопасно повторит незавершённую правку.
+            getLogger().log(java.util.logging.Level.SEVERE, "Terrain patch failed", e);
+        }
         quest.setSpawnLocation(-39,68,-345,0f);
         getLogger().info("Quest spawn: "+quest.getSpawnLocation());
         // Один общий таймер для всех участников, без фоновой генерации чанков.
