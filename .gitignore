@@ -30,4 +30,7 @@ tmp/
 assets/source/*.zip
 assets/source/*.7z
 
-
+# Local installed quests
+/polcarstva-v2/
+/polcarstva-v3/
+/.v3-install-*/

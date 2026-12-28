@@ -1,0 +1,5 @@
+/v3-package/v3.zip.part* binary
+/plugins/PolcarstvaSky.jar binary
+/start.bat text eol=crlf
+/start-v2.bat text eol=crlf
+/setup.ps1 text eol=crlf

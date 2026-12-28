@@ -1,0 +1,4 @@
+name: PolcarstvaSky
+version: 3.0.0
+main: quest.PolcarstvaSky
+api-version: "26.3"
