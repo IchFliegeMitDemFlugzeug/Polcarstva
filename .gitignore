@@ -1,4 +1,4 @@
-# Логи и временные файлы сервера.
+﻿# Логи и временные файлы сервера.
 logs/
 crash-reports/
 cache/
@@ -30,6 +30,4 @@ tmp/
 assets/source/*.zip
 assets/source/*.7z
 
-/polcarstva-v2/
-/polcarstva-v2.zip
-/.map-*/
+
