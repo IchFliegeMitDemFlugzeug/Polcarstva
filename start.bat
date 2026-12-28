@@ -39,7 +39,7 @@ REM Показываем фактическую версию Java перед з�
 java -version
 
 REM Запускаем Paper без графического интерфейса.
-java -Xms2G -Xmx%POLCARSTVA_RAM% -XX:+UseG1GC -jar paper.jar --nogui
+java -Xms2G -Xmx%POLCARSTVA_RAM% -XX:+UseG1GC -jar paper.jar --world polcarstva-v2 --nogui
 
 REM Оставляем окно открытым, чтобы увидеть причину остановки сервера.
 pause

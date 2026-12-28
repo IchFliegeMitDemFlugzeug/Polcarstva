@@ -1,53 +1,28 @@
-# Этот файл вызывается start.bat перед запуском сервера.
-# Он собирает архив мира из небольших частей GitHub и устанавливает его
-# только если в текущей папке ещё нет именно этой версии мира.
+# Install the private build separately so the previous world stays intact.
 $ErrorActionPreference = 'Stop'
-
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Target = Join-Path $Root 'finalworld'
-$ExpectedBuild = '2026-12-28-v1'
-$Marker = Join-Path $Target '.polcarstva_build'
-
-if (Test-Path -LiteralPath $Marker) {
-    $CurrentBuild = (Get-Content -LiteralPath $Marker -Raw).Trim()
-    if ($CurrentBuild -eq $ExpectedBuild) {
-        Write-Host "Мир Polcarstva уже установлен: $ExpectedBuild"
-        exit 0
+$Build = 'polcarstva-v2'
+$Target = Join-Path $PSScriptRoot $Build
+function Confirm-Map($Folder) {
+    # Never overwrite saves on a missing or unexpected marker.
+    if ((Get-Content -LiteralPath (Join-Path $Folder '.polcarstva_build') -Raw).Trim() -ne $Build) { throw 'Unexpected world version' }
+    foreach ($File in @('level.dat','dimensions/minecraft/overworld/data/minecraft/world_gen_settings.dat','dimensions/minecraft/overworld/region/r.0.0.mca')) {
+        if (!(Test-Path -LiteralPath (Join-Path $Folder $File) -PathType Leaf)) { throw "Missing $File" }
     }
 }
-
-$PartsDirectory = Join-Path $Root 'world-package'
-$PartFiles = @(Get-ChildItem -LiteralPath $PartsDirectory -Filter '*.part*' -File | Sort-Object Name)
-if ($PartFiles.Count -eq 0) {
-    throw "Не найдены части архива мира: $PartsDirectory"
-}
-
-$Archive = Join-Path $Root '.polcarstva-final-world.zip'
-$OutputStream = [System.IO.File]::Create($Archive)
-try {
-    foreach ($Part in $PartFiles) {
-        $Bytes = [System.IO.File]::ReadAllBytes($Part.FullName)
-        $OutputStream.Write($Bytes, 0, $Bytes.Length)
-    }
-}
-finally {
-    $OutputStream.Dispose()
-}
-
-$Staging = Join-Path $Root '.polcarstva-world-staging'
-if (Test-Path -LiteralPath $Staging) {
-    Remove-Item -LiteralPath $Staging -Recurse -Force
-}
-Expand-Archive -LiteralPath $Archive -DestinationPath $Staging -Force
-$NewWorld = Join-Path $Staging 'finalworld'
-if (-not (Test-Path -LiteralPath (Join-Path $NewWorld 'level.dat'))) {
-    throw "В собранном архиве отсутствует finalworld/level.dat"
-}
-
 if (Test-Path -LiteralPath $Target) {
-    Remove-Item -LiteralPath $Target -Recurse -Force
+    Confirm-Map $Target
+    exit 0
 }
-Move-Item -LiteralPath $NewWorld -Destination $Target
-Remove-Item -LiteralPath $Staging -Recurse -Force
-Remove-Item -LiteralPath $Archive -Force
-Write-Host "Установлен новый мир Polcarstva: $ExpectedBuild"
+# Accept the original archive beside start.bat or in Downloads.
+$Zip = Join-Path $PSScriptRoot "$Build.zip"
+if (!(Test-Path -LiteralPath $Zip)) { $Zip = Join-Path $env:USERPROFILE "Downloads\$Build.zip" }
+if (!(Test-Path -LiteralPath $Zip)) { throw 'Place polcarstva-v2.zip next to start.bat. See docs/MAP_LAYOUT.md' }
+if ((Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash -ne '51c0ac866c3e45054a26645e225559adac871216d3a4dcef683731bd7bb88d71') { throw 'Wrong or damaged archive' }
+# Validate before moving into the server folder.
+$Stage = Join-Path $PSScriptRoot ('.map-' + [guid]::NewGuid().ToString())
+Expand-Archive -LiteralPath $Zip -DestinationPath $Stage
+$Source = Join-Path $Stage 'finalworld'
+Confirm-Map $Source
+[IO.Directory]::Move($Source,$Target)
+[IO.Directory]::Delete($Stage)
+Write-Host "Installed $Build"

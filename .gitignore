@@ -29,3 +29,7 @@ tmp/
 # Исходные большие архивы карт лучше хранить в Git LFS или Releases.
 assets/source/*.zip
 assets/source/*.7z
+
+/polcarstva-v2/
+/polcarstva-v2.zip
+/.map-*/
