@@ -10,7 +10,6 @@ import static net.minecraft.network.protocol.game.ClientboundGameEventPacket.*;
 public final class PolcarstvaSky extends JavaPlugin {
     // Собственная погода действует только в новом мире квеста.
     private final Map<UUID,Integer> states = new HashMap<>();
-    private final List<Bat> bats = new ArrayList<>();
     private final Random rng = new Random();
     private int step, bolt;
     private World quest;
@@ -82,21 +81,8 @@ public final class PolcarstvaSky extends JavaPlugin {
             }
             bolt=step+13+rng.nextInt(21);
         }
-        if(step%16!=0)return;
-        // Ограничиваем число летучих мышей на весь сервер.
-        bats.removeIf(b->{
-            if(!b.isValid())return true;
-            if(candidates.stream().anyMatch(p->p.getLocation().distanceSquared(b.getLocation())<3600))return false;
-            b.remove();return true;
-        });
-        if(!candidates.isEmpty() && bats.size()<6){
-            var l=candidates.get(rng.nextInt(candidates.size())).getLocation().add(rng.nextInt(21)-10,5,rng.nextInt(21)-10);
-            if(l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4)&&l.getBlock().isEmpty())
-                bats.add(l.getWorld().spawn(l,Bat.class,b->{b.setPersistent(false);b.setAwake(true);}));
-        }
     }
     public void onDisable() {
-        for(Bat b:bats)if(b.isValid())b.remove();
         for(Player p:Bukkit.getOnlinePlayers())if(states.containsKey(p.getUniqueId())){
             p.resetPlayerTime();p.resetPlayerWeather();
         }

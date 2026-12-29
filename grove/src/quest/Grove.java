@@ -29,6 +29,7 @@ public final class Grove extends JavaPlugin implements org.bukkit.event.Listener
         Path root=getServer().getLevelDirectory().toAbsolutePath().normalize();
         if(!root.endsWith("polcarstva-v3")||!Files.isRegularFile(root.resolve(".polcarstva_build")))return;
         world=getServer().getWorlds().getFirst();
+        Wildlife.install(this,world);
         try {
             Scene.init(this);
             install(root);

@@ -7,6 +7,10 @@ import java.util.*;
 
 final class Scene {
     private static final File FILE=new File("grove/audio.yml");
+    private static final File SCHEDULE=new File("grove/intervals.yml");
+    private static long changed=-1;
+    private static Intervals config;
+    private Intervals schedule;
     private static long modified=-1;
     private static Map<String,Double> levels=Map.of();
     private static final Map<Integer,List<int[]>> pools=new HashMap<>();
@@ -15,7 +19,9 @@ final class Scene {
     private final Map<String,String> active=new HashMap<>();
     private Location last;
     private double distance;
-    private int steps=rng.nextInt(3,6),echo,far;
+    private int steps,echo,far,boots,nextBoot,patrolSize;
+    private double heading;
+    private final Map<String,String> previous=new HashMap<>();
     private static final SoundCategory CAT=SoundCategory.AMBIENT;
     static void init(Grove plugin)throws IOException{
         Mix.route.clear();pools.clear();
@@ -28,9 +34,16 @@ final class Scene {
                 pools.computeIfAbsent(z>>5,k->new ArrayList<>()).add(new int[]{x,y,z});
             }
         }
-        modified=-1;reload(plugin);
+        changed=modified=-1;reload(plugin);
     }
     static void reload(Grove plugin){
+        if(changed!=SCHEDULE.lastModified()){
+            changed=SCHEDULE.lastModified();
+            try{
+                config=new Intervals(SCHEDULE);
+                plugin.getLogger().info("Loaded intervals.yml");
+            }catch(Exception e){plugin.getLogger().warning("Keeping previous intervals: "+e);}
+        }
         long stamp=FILE.lastModified();if(stamp==modified)return;
         modified=stamp;
         try{
@@ -51,12 +64,14 @@ final class Scene {
     }
     void clear(Player p){
         for(String key:new ArrayList<>(active.keySet()))stop(p,key);
-        times.clear();last=null;echo=far=0;distance=0;
+        times.clear();last=null;echo=far=boots=steps=0;distance=0;
     }
     private void play(Player p,String group,String level,String name,Location loc,double gain,float pitch){
-        float v=(float)(levels.getOrDefault(level,0d)*gain);
+        float v=(float)Math.min(1,levels.getOrDefault(level,0d)*gain);
         if(v<=0)return;
-        p.playSound(loc,name,CAT,v,pitch);
+        // Длинная запись следует за слушателем, даже если он бежит мимо ворот.
+        if(group.equals("souls"))p.playSound(p,name,CAT,v,pitch);
+        else p.playSound(loc,name,CAT,v,pitch);
         active.put(group,name);
     }
     private void bed(Player p,int t,String key,int count,double weight,int height){
@@ -66,28 +81,50 @@ final class Scene {
         play(p,key,key,"quest:"+key+n,p.getEyeLocation().add(0,height,0),weight,1);
         index.put(key,(n+1)%count);times.put(key,t+60);
     }
-    private boolean due(Player p,int t,String key,double weight,int min,int max){
+    private boolean due(Player p,int t,String key,double weight){
         if(weight<.001){stop(p,key);return false;}
-        if(t<times.computeIfAbsent(key,k->t+rng.nextInt(4,Math.max(5,min))))return false;
-        times.put(key,t+rng.nextInt(min,max+1));return true;
+        var rule=schedule.get(key);
+        if(t<times.computeIfAbsent(key,k->t+rule.delay(rng,true)))return false;
+        times.put(key,t+rule.delay(rng,false));return rule.roll(rng);
     }
     private Location around(Player p,int radius){
         double angle=rng.nextDouble()*2*Math.PI;
         return p.getEyeLocation().add(radius*Math.cos(angle),2,radius*Math.sin(angle));
     }
-    private void randomClip(Player p,int t,String group,double weight,int min,int max,int radius,String... clips){
-        if(!due(p,t,group,weight,min,max))return;
-        int prev=index.getOrDefault(group,-1);
-        int n=rng.nextInt(clips.length);
-        if(n==prev)n=(n+1)%clips.length;
-        index.put(group,n);String key=clips[n];
+    private void randomClip(Player p,int t,String group,double weight,int radius,String... clips){
+        if(!due(p,t,group,weight))return;
+        String key=schedule.get(group).choose(rng,previous.get(group),levels,clips);
+        if(key==null)return;
+        previous.put(group,key);
         play(p,group,key,"quest:"+key,around(p,radius),weight,.95f+rng.nextFloat()*.09f);
     }
-    private void nativeClip(Player p,int t,String key,String sound,double weight,int min,int max,int radius){
-        if(due(p,t,key,weight,min,max))
+    private void nativeClip(Player p,int t,String key,String sound,double weight,int radius){
+        if(due(p,t,key,weight))
             play(p,key,key,sound,around(p,radius),weight,.88f+rng.nextFloat()*.2f);
     }
+    // Звуковая имитация дозора. Источник последовательно проходит сбоку от игрока.
+    private void patrol(Player p,int t,double gain){
+        if(gain<.12){stop(p,"boots");boots=0;return;}
+        if(boots==0){
+            if(!due(p,t,"boots",gain))return;
+            boots=patrolSize=rng.nextInt(schedule.countMin,schedule.countMax+1);
+            heading=rng.nextDouble()*2*Math.PI;
+            nextBoot=t;
+        }
+        if(t<nextBoot)return;
+        double x=Math.cos(heading),z=Math.sin(heading),step=(patrolSize+1)*.5-boots;
+        Location pos=p.getLocation().add(x*step-z*2.5,0,z*step+x*2.5);
+        play(p,"boots","boots","block.stone.step",pos,gain*1.65,(boots%2==0?.79f:.89f));
+        boots--;nextBoot=t+schedule.stride;
+    }
     void update(Player p,int t){
+        // Ошибка в файле при старте не мешает фильтру мобов и исправляется без перезапуска.
+        if(config==null)return;
+        if(schedule!=config){
+            schedule=config;
+            times.keySet().removeIf(k->schedule.get(k)!=null);
+            boots=steps=echo=far=0;
+        }
         Location l=p.getLocation();
         if(last!=null&&l.distanceSquared(last)>144)clear(p);
         Mix m=new Mix(l.getX(),l.getY(),l.getZ());
@@ -95,31 +132,31 @@ final class Scene {
         bed(p,t,"wind",7,m.road,1);
         bed(p,t,"palace",13,m.palace,0);
         bed(p,t,"crowd",8,m.capital*(1-.8*m.palace),0);
-        randomClip(p,t,"children",m.capital*(1-m.palace),520,1300,7,"laugh");
+        randomClip(p,t,"children",m.capital*(1-m.palace),7,"laugh");
         bed(p,t,"forest",50,m.forest,1);
-        randomClip(p,t,"woods",m.forest,150,410,6,"owl0","owl1","owl2","tawny0","tawny1","creak0","creak1","creak2");
+        randomClip(p,t,"woods",m.forest,6,"owl0","owl1","owl2","tawny0","tawny1","creak0","creak1","creak2");
         bed(p,t,"waste",10,m.waste,1);bed(p,t,"high",5,m.city,7);
-        nativeClip(p,t,"forge","block.anvil.use",m.fort,190,420,7);
-        nativeClip(p,t,"horse","entity.horse.ambient",m.fort,340,780,6);
-        nativeClip(p,t,"guard","entity.vindicator.celebrate",m.fort,440,900,8);
-        nativeClip(p,t,"armor","item.armor.equip_iron",m.fort,160,360,4);
-        nativeClip(p,t,"boots","block.stone.step",m.fort,80,170,4);
+        nativeClip(p,t,"forge","block.anvil.use",m.fort,7);
+        nativeClip(p,t,"horse","entity.horse.ambient",m.fort,6);
+        nativeClip(p,t,"guard","entity.vindicator.celebrate",m.fort,8);
+        nativeClip(p,t,"armor","item.armor.equip_iron",m.fort,4);
+        patrol(p,t,m.fort);
         double underground=Math.max(m.cave,m.metro);
-        randomClip(p,t,"drips",underground,185,550,5,"drop0","drop1","drop2");
+        randomClip(p,t,"drips",underground,5,"drop0","drop1","drop2");
         steps(p,t,l,underground,Math.max(underground,m.city));
-        randomClip(p,t,"souls",m.ruins,1800,3600,10,"soul0","soul1","soul2");
+        randomClip(p,t,"souls",m.ruins<.25?0:m.ruins,0,"soul0","soul1","soul2");
         double k=0;
         if(l.getZ()>2270){
             int bucket=l.getBlockZ()>>5;
             for(int j=bucket-1;j<=bucket+1;j++)for(int[] a:pools.getOrDefault(j,List.of()))
                 k=Math.max(k,1-Math.sqrt(l.distanceSquared(new Location(l.getWorld(),a[0],a[1],a[2])))/34);
         }
-        nativeClip(p,t,"lava","block.lava.ambient",k,40,95,3);
-        nativeClip(p,t,"bubble","block.lava.pop",k,24,75,3);
+        nativeClip(p,t,"lava","block.lava.ambient",k,3);
+        nativeClip(p,t,"bubble","block.lava.pop",k,3);
         last=l;
     }
     private void steps(Player p,int t,Location l,double underground,double reverb){
-        if(underground<=0){stop(p,"pebble");far=0;}
+        if(underground<=0){stop(p,"pebble");far=steps=0;}
         if(reverb<=0){distance=0;echo=far=0;stop(p,"echo");stop(p,"echo_far");return;}
         if(echo>0&&t>=echo){
             play(p,"echo","echo","block.stone.step",l,reverb,.8f);echo=0;
@@ -130,13 +167,20 @@ final class Scene {
         if(last==null||p.isFlying()||p.isInsideVehicle()||!p.isOnGround()||p.isSwimming()||p.getGameMode()==GameMode.SPECTATOR)return;
         distance+=Math.hypot(l.getX()-last.getX(),l.getZ()-last.getZ());
         if(distance<1.6)return;
-        distance%=1.6;echo=t+4;
+        distance%=1.6;
+        var near=schedule.get("echo");
+        if(echo==0&&near.roll(rng))echo=t+near.min()*4;
         if(underground>0){
-            if(far==0)far=t+8;
+            var distant=schedule.get("echo_far");
+            if(far==0&&distant.roll(rng))far=t+distant.min()*4;
+            var rule=schedule.get("pebble");
+            if(steps==0)steps=rng.nextInt(rule.min(),rule.max()+1);
             if(--steps<=0){
-                String key="stone"+rng.nextInt(5);
-                play(p,"pebble",key,"quest:"+key,l,underground,.93f+rng.nextFloat()*.14f);
-                steps=rng.nextInt(3,6);
+                String key=rule.choose(rng,previous.get("pebble"),levels,"stone0","stone1","stone2","stone3","stone4");
+                if(key!=null&&rule.roll(rng)){
+                    previous.put("pebble",key);
+                    play(p,"pebble",key,"quest:"+key,l,underground,.93f+rng.nextFloat()*.14f);
+                }
             }
         }
     }
