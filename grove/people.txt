@@ -1,4 +1,4 @@
-# скин X Y Z поворот предмет смещение_X смещение_Z
+# скин X Y Z поворот предмет старые смещения (не используются) режим: walk/post/bridge
 watch -70 74 -150 180 crossbow 0 0
 watch -15 74 -150 180 crossbow 0 0
 watch 41 74 -150 180 crossbow 0 0
@@ -71,21 +71,26 @@ m4 -38 69 118 -90 wheat 16 0
 w1 -2 69 118 -90 air 18 0
 kid3 26 69 118 -90 stick 0 0
 m6 -3 69 127 90 air 0 14
-watch -34 69 -141 0 iron_sword 0 0
-watch -33 69 -141 0 iron_sword 0 0
+watch -34 69 -141 0 iron_sword 0 0 post
+watch -33 69 -141 0 iron_sword 0 0 post
 watch 44 69 -40 -90 iron_sword 0 0
 watch -2 69 144 90 iron_sword 0 0
-ranger -22 77 1420 180 iron_sword 0 0
-ranger -16 77 1420 180 iron_sword 0 0
+ranger -22 77 1420 180 iron_sword 0 0 post
+ranger -16 77 1420 180 iron_sword 0 0 post
 ranger -15 77 1424 0 iron_sword 0 7
 ranger -11 77 1431 90 iron_axe 9 0
 ranger -11 77 1434 -80 shield 0 0
 ranger -8 77 1435 90 iron_sword 0 0
 ranger 1 77 1430 0 iron_sword 6 0
-ranger 9 77 1425 90 crossbow 0 0
+ranger 24 89 1443 -90 crossbow 0 0
 ranger 11 77 1434 120 iron_sword 0 0
-ranger -22 77 1438 120 iron_sword 0 0
-ranger -31 77 1437 90 shield 0 0
+ranger -55 77 1442 90 iron_sword 0 0 post
+ranger -55 77 1438 90 shield 0 0 post
 ranger -20 77 1436 0 iron_axe 4 0
 m4 3 77 1425 80 bread 0 0
 w6 -11 77 1426 0 cooked_beef 0 0
+ranger -123 77 1459 0 iron_sword 0 0 bridge
+ranger -117 77 1459 0 iron_sword 0 0 bridge
+ranger -3 99 1456 0 iron_sword 0 0
+ranger -28 100 1424 0 iron_axe 0 0
+ranger 24 114 1452 90 shield 0 0
