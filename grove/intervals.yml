@@ -16,21 +16,18 @@ boots:     {first_min: 1, first_max: 3, min: 8, max: 15, chance: 100}
 stride:    {count_min: 5, count_max: 8, seconds: 0.4}
 armor:     {first_min: 1, first_max: 8, min: 8, max: 18, chance: 100}
 forge:     {first_min: 2, first_max: 9, min: 9.6, max: 21, chance: 100}
-horse:     {first_min: 3, first_max: 17, min: 17, max: 39, chance: 100}
-guard:     {first_min: 5, first_max: 22, min: 22, max: 45, chance: 100}
+horse:     {first_min: 3, first_max: 17, min: 17, max: 30, chance: 100}
+guard:     {first_min: 5, first_max: 22, min: 22, max: 30, chance: 100}
 
 # Столица и обе тропы. Сов и скрипы выбираем из общей группы.
-<<<<<<< Updated upstream
+
 city_horse: {first_min: 7, first_max: 20, min: 32, max: 65, chance: 85}
 hooves:    {first_min: 3, first_max: 9, min: 17, max: 34, chance: 90}
 # Копыта. Длина прохода и пауза между ударами в секундах, без галопа.
 walk:      {count_min: 9, count_max: 15, seconds: 0.6}
-children:  {first_min: 3, first_max: 26, min: 26, max: 65, chance: 100}
-woods:     {first_min: 2, first_max: 7, min: 7.6, max: 20.6, chance: 100, weights: {owl0: 1, owl1: 1, owl2: 1, tawny0: 1, tawny1: 1, creak0: 1, creak1: 1, creak2: 1}}
-=======
-children:  {first_min: 3, first_max: 7, min: 8, max: 15, chance: 100}
-woods:     {first_min: 2, first_max: 7, min: 4, max: 10, chance: 100, weights: {owl0: 1, owl1: 1, owl2: 1, tawny0: 1, tawny1: 1, creak0: 1, creak1: 1, creak2: 1}}
->>>>>>> Stashed changes
+children:  {first_min: 3, first_max: 7, min: 8, max: 30, chance: 100}
+woods:     {first_min: 2, first_max: 5, min: 7.6, max: 12, chance: 100, weights: {owl0: 1, owl1: 1, owl2: 1, tawny0: 1, tawny1: 1, creak0: 1, creak1: 1, creak2: 1}}
+
 
 # Подземелья. Эхо привязано к движению. delay — задержка относительно шага.
 drips:     {first_min: 1, first_max: 9, min: 9.2, max: 27.6, chance: 100, weights: {drop0: 1, drop1: 1, drop2: 1}}
