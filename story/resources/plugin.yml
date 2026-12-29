@@ -1,0 +1,5 @@
+name: PolcarstvaStory
+main: quest.story.Story
+version: 0.1.0
+api-version: "26.3"
+depend: [PolcarstvaGrove]
