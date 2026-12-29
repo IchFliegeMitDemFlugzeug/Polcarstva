@@ -1,17 +1,13 @@
-# Проверяем наличие Java в PATH.
+# Проверка актуальной сборки. Запускать из каталога репозитория.
+$ErrorActionPreference = 'Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
 java -version
-
-# Проверяем наличие основного Paper-файла.
-if (-not (Test-Path ".\\paper.jar")) {
-    Write-Error "Не найден paper.jar. Запустите скрипт из корня Polcarstva."
-    exit 1
+if ($LASTEXITCODE -ne 0) { throw 'Java 25 is required.' }
+foreach ($File in @('paper.jar','setup.ps1','polcarstva-v2.zip','plugins/PolcarstvaSky.jar')) {
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "Missing $File" }
 }
-
-# Проверяем наличие мира, который указан в server.properties.
-if (-not (Test-Path ".\\testworld\\level.dat")) {
-    Write-Error "Не найден testworld/level.dat."
-    exit 1
+for ($i=0; $i -lt 51; $i++) {
+    $File = Join-Path 'v3-package' ('v3.zip.part{0:D3}' -f $i)
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "Missing $File" }
 }
-
-# Выводим итоговое сообщение после успешной проверки.
-Write-Host "Установка выглядит готовой. Можно запускать start.bat."
+Write-Host 'v3 package present. start.bat will validate the archive and install the world if necessary.'

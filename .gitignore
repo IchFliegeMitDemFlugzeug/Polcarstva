@@ -34,3 +34,11 @@ assets/source/*.7z
 /polcarstva-v2/
 /polcarstva-v3/
 /.v3-install-*/
+
+# Устаревшие локальные сохранения и сервер 26.2
+/world/
+/testworld/
+/world-package/
+/server.jar
+/versions/26.2/
+/.paper/
