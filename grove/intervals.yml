@@ -1,4 +1,4 @@
-# Полцарства • интервалы и вероятности. Сохраните файл в UTF-8.
+﻿# Полцарства • интервалы и вероятности. Сохраните файл в UTF-8.
 # min и max — секунды между началами попыток. Для камешков — число шагов.
 # first_min и first_max — ожидание первой попытки после входа, в секундах.
 # chance — шанс в процентах при каждой попытке. 100 — всегда, 0 — выключить.
@@ -7,7 +7,7 @@
 # Переходы между зонами зависят только от координат каждого игрока.
 
 # Крепость и лавовые озёра
-souls:     {first_min: 2, first_max: 5, min: 24, max: 42, chance: 100, weights: {soul0: 1, soul1: 1, soul2: 1}}
+souls:     {first_min: 2, first_max: 5, min: 10, max: 20, chance: 100, weights: {soul0: 1, soul1: 1, soul2: 1}}
 lava:      {first_min: 0.4, first_max: 2, min: 2, max: 4.8, chance: 100}
 bubble:    {first_min: 0.4, first_max: 1.2, min: 1.2, max: 3.8, chance: 100}
 
@@ -20,17 +20,22 @@ horse:     {first_min: 3, first_max: 17, min: 17, max: 39, chance: 100}
 guard:     {first_min: 5, first_max: 22, min: 22, max: 45, chance: 100}
 
 # Столица и обе тропы. Сов и скрипы выбираем из общей группы.
+<<<<<<< Updated upstream
 city_horse: {first_min: 7, first_max: 20, min: 32, max: 65, chance: 85}
 hooves:    {first_min: 3, first_max: 9, min: 17, max: 34, chance: 90}
 # Копыта. Длина прохода и пауза между ударами в секундах, без галопа.
 walk:      {count_min: 9, count_max: 15, seconds: 0.6}
 children:  {first_min: 3, first_max: 26, min: 26, max: 65, chance: 100}
 woods:     {first_min: 2, first_max: 7, min: 7.6, max: 20.6, chance: 100, weights: {owl0: 1, owl1: 1, owl2: 1, tawny0: 1, tawny1: 1, creak0: 1, creak1: 1, creak2: 1}}
+=======
+children:  {first_min: 3, first_max: 7, min: 8, max: 15, chance: 100}
+woods:     {first_min: 2, first_max: 7, min: 4, max: 10, chance: 100, weights: {owl0: 1, owl1: 1, owl2: 1, tawny0: 1, tawny1: 1, creak0: 1, creak1: 1, creak2: 1}}
+>>>>>>> Stashed changes
 
 # Подземелья. Эхо привязано к движению. delay — задержка относительно шага.
 drips:     {first_min: 1, first_max: 9, min: 9.2, max: 27.6, chance: 100, weights: {drop0: 1, drop1: 1, drop2: 1}}
 pebble:    {min: 3, max: 5, chance: 100, weights: {stone0: 1, stone1: 1, stone2: 1, stone3: 1, stone4: 1}}
-echo:      {delay: 0.2, chance: 100}
-echo_far:  {delay: 0.4, chance: 100}
+echo:      {delay: 1, chance: 100}
+echo_far:  {delay: 1.5, chance: 100}
 # Птицы, ветер, дворец, толпа и лес идут непрерывно. Их стыки задаёт ресурс-пак.
 # Точность времени — 0.2 секунды при 20 тактах/с. Для интервалов минимум 0.2.
