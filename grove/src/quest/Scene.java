@@ -21,6 +21,8 @@ final class Scene {
     private double distance;
     private int steps,echo,far,boots,nextBoot,patrolSize;
     private double heading;
+    private int hooves,hoofCount,nextHoof;
+    private double hoofAngle;
     private final Map<String,String> previous=new HashMap<>();
     private static final SoundCategory CAT=SoundCategory.AMBIENT;
     static void init(Grove plugin)throws IOException{
@@ -64,13 +66,13 @@ final class Scene {
     }
     void clear(Player p){
         for(String key:new ArrayList<>(active.keySet()))stop(p,key);
-        times.clear();last=null;echo=far=boots=steps=0;distance=0;
+        times.clear();last=null;echo=far=boots=steps=hooves=0;distance=0;
     }
     private void play(Player p,String group,String level,String name,Location loc,double gain,float pitch){
         float v=(float)Math.min(1,levels.getOrDefault(level,0d)*gain);
         if(v<=0)return;
         // Длинная запись следует за слушателем, даже если он бежит мимо ворот.
-        if(group.equals("souls"))p.playSound(p,name,CAT,v,pitch);
+        if(group.equals("souls")||group.equals("prayer"))p.playSound(p,name,CAT,v,pitch);
         else p.playSound(loc,name,CAT,v,pitch);
         active.put(group,name);
     }
@@ -117,22 +119,45 @@ final class Scene {
         play(p,"boots","boots","block.stone.step",pos,gain*1.65,(boots%2==0?.79f:.89f));
         boots--;nextBoot=t+schedule.stride;
     }
+    private void horses(Player p,int t,double gain){
+        nativeClip(p,t,"city_horse","entity.horse.ambient",gain,6);
+        if(gain<.08){stop(p,"hooves");hooves=0;return;}
+        if(hooves==0){
+            if(!due(p,t,"hooves",gain))return;
+            hooves=hoofCount=rng.nextInt(schedule.hoofMin,schedule.hoofMax+1);
+            hoofAngle=rng.nextDouble()*2*Math.PI;
+            nextHoof=t;
+        }
+        if(t<nextHoof)return;
+        double x=Math.cos(hoofAngle),z=Math.sin(hoofAngle),pos=(hoofCount+1)*.5-hooves;
+        var loc=p.getLocation().add(x*pos-z*4,0,z*pos+x*4);
+        play(p,"hooves","hooves","entity.horse.step",loc,gain,(hooves%2==0?.86f:.94f));
+        hooves--;nextHoof=t+schedule.walk;
+    }
     void update(Player p,int t){
         // Ошибка в файле при старте не мешает фильтру мобов и исправляется без перезапуска.
         if(config==null)return;
         if(schedule!=config){
             schedule=config;
             times.keySet().removeIf(k->schedule.get(k)!=null);
-            boots=steps=echo=far=0;
+            boots=steps=echo=far=hooves=0;
         }
         Location l=p.getLocation();
         if(last!=null&&l.distanceSquared(last)>144)clear(p);
         Mix m=new Mix(l.getX(),l.getY(),l.getZ());
-        bed(p,t,"birds",18,m.birds,2);
+        if(m.church&&levels.getOrDefault("prayer",0d)>0){
+            if(t>=times.getOrDefault("prayer",0)){
+                play(p,"prayer","prayer","quest:prayer",l,1,1);
+                times.put("prayer",t+960);
+            }
+        }else stop(p,"prayer");
+        double street=m.church?0:m.capital*(1-m.palace);
+        horses(p,t,street);
+        bed(p,t,"birds",18,m.church?0:m.birds,2);
         bed(p,t,"wind",7,m.road,1);
         bed(p,t,"palace",13,m.palace,0);
-        bed(p,t,"crowd",8,m.capital*(1-.8*m.palace),0);
-        randomClip(p,t,"children",m.capital*(1-m.palace),7,"laugh");
+        bed(p,t,"crowd",8,m.church?0:m.capital*(1-.8*m.palace),0);
+        randomClip(p,t,"children",street,7,"laugh");
         bed(p,t,"forest",50,m.forest,1);
         randomClip(p,t,"woods",m.forest,6,"owl0","owl1","owl2","tawny0","tawny1","creak0","creak1","creak2");
         bed(p,t,"waste",10,m.waste,1);bed(p,t,"high",5,m.city,7);

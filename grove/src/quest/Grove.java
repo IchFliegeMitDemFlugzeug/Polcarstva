@@ -11,11 +11,12 @@ import java.util.zip.GZIPInputStream;
 
 public final class Grove extends JavaPlugin implements org.bukkit.event.Listener {
     private static final UUID PACK=UUID.fromString("419167f4-a490-45e8-a900-17dcd2815902");
-    private static final String URL="https://raw.githubusercontent.com/IchFliegeMitDemFlugzeug/Polcarstva/main/grove/forest-32.zip";
-    private static final byte[] HASH=HexFormat.of().parseHex("2e2573c16a15f9eaa61fa40754bec7d129000b41");
+    private static final String URL="https://raw.githubusercontent.com/IchFliegeMitDemFlugzeug/Polcarstva/main/grove/town-33.zip";
+    private static final byte[] HASH=HexFormat.of().parseHex("e21f1a2622b71af4c98db2b9a3550821f8becad7");
+    private Town town;
     @org.bukkit.event.EventHandler
     public void join(org.bukkit.event.player.PlayerJoinEvent event){
-        event.getPlayer().addResourcePack(PACK,URL,HASH,"Полцарства • звуки и сова",false);
+        event.getPlayer().addResourcePack(PACK,URL,HASH,"Полцарства • жители, сова и звуки",false);
     }
     @org.bukkit.event.EventHandler
     public void quit(org.bukkit.event.player.PlayerQuitEvent event){
@@ -33,6 +34,8 @@ public final class Grove extends JavaPlugin implements org.bukkit.event.Listener
         try {
             Scene.init(this);
             install(root);
+            town=new Town(world);
+            Bukkit.getScheduler().runTaskTimer(this,town::update,12,2);
         }catch(Exception e){throw new IllegalStateException("Grove installation failed",e);}
         Bukkit.getPluginManager().registerEvents(this,this);
         Bukkit.getScheduler().runTaskTimer(this,this::update,10,4);
@@ -113,6 +116,7 @@ public final class Grove extends JavaPlugin implements org.bukkit.event.Listener
         getLogger().info(result);
     }
     public void onDisable(){
+        if(town!=null)town.close();
         if(world!=null)for(Player p:world.getPlayers()){
             Scene s=scenes.get(p.getUniqueId());if(s!=null)s.clear(p);
         }

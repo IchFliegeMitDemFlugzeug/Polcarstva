@@ -33,7 +33,7 @@ final class Intervals {
         }
     }
     private final Map<String,Rule> rules=new HashMap<>();
-    final int countMin,countMax,stride;
+    final int countMin,countMax,stride,hoofMin,hoofMax,walk;
     Rule get(String name){return rules.get(name);}
     private static double number(ConfigurationSection c,String key,double lo,double hi)throws IOException{
         double n=c.getDouble(key,Double.NaN);
@@ -50,7 +50,7 @@ final class Intervals {
     }
     Intervals(File file)throws Exception{
         var cfg=new YamlConfiguration();cfg.load(file);
-        for(String name:"souls lava bubble boots armor forge horse guard children woods drips pebble echo echo_far".split(" ")){
+        for(String name:"souls lava bubble boots armor forge horse guard children woods drips pebble echo echo_far city_horse hooves".split(" ")){
             var c=Objects.requireNonNull(cfg.getConfigurationSection(name),name);
             int a=0,b=0,min,max;
             if(name.equals("pebble")){
@@ -71,5 +71,9 @@ final class Intervals {
         stride=4*seconds(patrol,"seconds");
         countMin=count(patrol,"count_min");countMax=count(patrol,"count_max");
         if(countMax<countMin)throw new IOException("count_min > count_max");
+        var horse=Objects.requireNonNull(cfg.getConfigurationSection("walk"),"walk");
+        walk=Math.max(8,4*seconds(horse,"seconds"));
+        hoofMin=count(horse,"count_min");hoofMax=count(horse,"count_max");
+        if(hoofMax<hoofMin)throw new IOException("walk count_min > count_max");
     }
 }

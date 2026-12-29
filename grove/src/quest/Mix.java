@@ -21,6 +21,7 @@ final class Mix {
         return fade(s/(length*.5))*fade((42-best)/22);
     }
     final double forest,birds,cave,city,metro,capital,palace,fort,ruins,waste,road;
+    final boolean church;
     Mix(double x,double y,double z){
         boolean hall=(Math.abs(x-224)<14||y<72&&Math.abs(x-224)<80)&&z>=588&&z<=860&&y<102;
         cave=hall?fade((99-y)/37):0;
@@ -29,6 +30,8 @@ final class Mix {
         double bank=1498+15*Math.sin(x/63)+10*Math.sin(x/29);
         double light=fade((bank-z)/150);
         capital=fade((128-Math.abs(x))/36)*fade((179-Math.abs(z))/40);
+        // Ряды скамей, синий проход и алтарь в церкви у кладбища.
+        church=x>=-61&&x< -50&&z>=-108&&z< -88&&y>=68&&y<79;
         palace=fade((57-Math.hypot(x+40,z-80))/22);
         fort=fade((130-Math.hypot(x-15,z-1403))/48)*fade((bank-z)/18);
         birds=(1-trees)*fade((1360-z)/230)*(1-palace*.8);

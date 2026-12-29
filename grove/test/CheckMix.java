@@ -4,6 +4,10 @@ import java.util.*;
 
 public class CheckMix {
     public static void main(String[] args)throws Exception{
+        assert new Mix(-56,69,-98).church;
+        assert !new Mix(-56,69,-114).church;
+        assert !new Mix(-56,82,-98).church;
+        assert !new Mix(-33,69,-98).church;
         try(Scanner s=new Scanner(Path.of(args[0]))){
             while(s.hasNextInt())Mix.route.add(new Mix.Point(s.nextInt(),s.nextInt()));
         }
