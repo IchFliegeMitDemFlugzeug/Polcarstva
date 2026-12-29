@@ -1,6 +1,6 @@
-# Предпросмотр расстановки, пока оригинальные модели не импортированы.
+# Сюжетные персонажи; пока режим расстановки без боя.
 # Координаты центра блока (X, Y, Z), поворот в градусах.
-preview: true
+enabled: true
 actors:
   king:
     name: Король
@@ -26,10 +26,15 @@ actors:
     name: Крыса
     position: [-103.5, 19, 2243.5]
     yaw: 180
-    source: https://sketchfab.com/3d-models/giant-mutant-rat-a93d83a1dc4e4710925b1b26cc175d5c
+    source: plague-rat.bbmodel (прислан пользователем)
   rider:
     name: Тёмный всадник
     position: [40.5, 84.5, 2900.5]
     yaw: 0
     source: https://voxel.shop/product/6884
     mount-source: https://blockbenchworkshop.com/model/creativeenes/animated-dragon
+  herald:
+    name: Глашатай
+    position: [-5.5, 69, 12.5]
+    yaw: 90
+    source: The-Emerald-Herald-on-planetminecraft-com.webp
