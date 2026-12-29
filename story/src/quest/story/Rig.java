@@ -36,10 +36,12 @@ final class Rig {
         }
     }
 
+    int duration(String clip) { Clip c=clips.get(clip); return (c.frames()-1)*c.ticksPerFrame(); }
+
     /** Матрица JOML записана столбцами: 3 строки каждого из 4 столбцов, последняя строка [0,0,0,1]. */
-    Matrix4f matrix(String clip, int tick, int part, Matrix4f placement) {
+    Matrix4f matrix(String clip, int tick, int part, Matrix4f placement, boolean loop) {
         Clip c=clips.get(clip);
-        int frame=Math.floorMod(tick/c.ticksPerFrame(),c.frames()-1);
+        int frame=loop?Math.floorMod(tick/c.ticksPerFrame(),c.frames()-1):Math.min(c.frames()-1,Math.max(0,tick/c.ticksPerFrame()));
         float[] a=c.matrices()[frame];
         int i=part*12;
         return new Matrix4f(placement).mul(new Matrix4f(

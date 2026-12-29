@@ -22,7 +22,7 @@ public final class CheckStory extends JavaPlugin {
                 refresh.invoke(story,locations);
                 int total=0;
                 for(var a:list){var entities=(List<?>)field(a,"entities");String id=(String)field(a,"id");
-                    int expected=switch(id){case "rider"->152;case "wraith"->41;case "rat"->35;case "herald"->2;default->1;};
+                    int expected=switch(id){case "rider"->139;case "wraith"->41;case "rat"->37;case "herald"->2;default->1;};
                     if(entities.size()!=expected||entities.stream().anyMatch(x->!((Entity)x).isValid()))throw new AssertionError(id+" "+entities.size()+" expected "+expected);
                     if(id.equals("herald")&&!((Entity)entities.get(0)).getPassengers().contains(entities.get(1)))throw new AssertionError("mount");
                     for(Object o:entities){
@@ -42,6 +42,18 @@ public final class CheckStory extends JavaPlugin {
                 }
                 Map<?,?> rigs=(Map<?,?>)field(story,"rigs");
                 for(var e:rigs.entrySet())getLogger().info("Clips "+e.getKey()+" "+((Map<?,?>)field(e.getValue(),"clips")).keySet());
+                // Настоящий урон серверу через невидимые цели; голова и корпус крысы используют одно здоровье.
+                Object rat=list.stream().filter(a->{try{return field(a,"id").equals("rat");}catch(Exception ex){throw new RuntimeException(ex);}}).findFirst().orElseThrow();
+                var targets=((List<?>)field(rat,"entities")).stream().filter(Slime.class::isInstance).map(Slime.class::cast).toList();
+                if(targets.size()!=2||targets.stream().anyMatch(t->!t.isInvisible()||t.isInvulnerable()))throw new AssertionError("rat target");
+                Slime primary=targets.getFirst(),head=targets.getLast();
+                double before=primary.getHealth();
+                head.damage(3);
+                if(primary.getHealth()>=before)throw new AssertionError("rat head hit not forwarded, health="+primary.getHealth());
+                primary.setNoDamageTicks(0);
+                before=primary.getHealth();primary.damage(3);
+                if(primary.getHealth()>=before)throw new AssertionError("rat body hit not accepted");
+                getLogger().info("RAT HIT TEST PASSED health="+primary.getHealth());
                 refresh.invoke(story,locations);
                 refresh.invoke(story,List.of());
                 for(var a:list)if(!((List<?>)field(a,"entities")).isEmpty())throw new AssertionError("cleanup");

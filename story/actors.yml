@@ -31,7 +31,7 @@ actors:
     name: Тёмный всадник
     position: [40.5, 84.5, 2900.5]
     yaw: 0
-    source: https://voxel.shop/product/6884
+    source: hollowmail-cursed-knight.bbmodel (прислан пользователем)
     mount-source: https://blockbenchworkshop.com/model/creativeenes/animated-dragon
   herald:
     name: Глашатай

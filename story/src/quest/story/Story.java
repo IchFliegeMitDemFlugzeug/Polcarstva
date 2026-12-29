@@ -8,6 +8,8 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.*;
+import org.bukkit.attribute.Attribute;
+import org.joml.Vector3f;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
@@ -16,14 +18,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.profile.PlayerTextures;
 import org.joml.Matrix4f;
 
-/** Расстановка оригинальных персонажей без боевого поведения и изменения мира. */
+/** Расстановка оригинальных персонажей без AI и изменения мира, с проверяемыми целями для ударов. */
 public final class Story extends JavaPlugin implements Listener {
     private static final String TAG = "polcarstva_story_actor";
     private static final UUID PACK = UUID.fromString("65e9faab-4bd0-4101-b301-b7203256a804");
     private static final String URL = "https://raw.githubusercontent.com/IchFliegeMitDemFlugzeug/Polcarstva/main/story/actors-pack.zip";
-    private static final byte[] HASH = HexFormat.of().parseHex("bec661db4cbee43702b79f34d235190a1cd218e7");
+    private static final byte[] HASH = HexFormat.of().parseHex("112e2e7f0723a83857d06e96603b1d995ddcb722");
     private final List<Actor> actors = new ArrayList<>();
     private final Map<String,Rig> rigs = new HashMap<>();
+    private final Map<UUID,MovingModel> hitboxes = new HashMap<>();
     private World world;
     private int tick;
 
@@ -67,6 +70,7 @@ public final class Story extends JavaPlugin implements Listener {
     /** Для всех игроков одно расположение. Дальние чанки не загружаются принудительно. */
     private void refresh(List<Location> viewers) {
         for (Actor a : actors) {
+            if(a.defeated) continue;
             double radius=a.entities.isEmpty()?48:64;
             boolean near = viewers.stream().anyMatch(p -> p.distanceSquared(a.home) < radius*radius);
             if (!near || !a.home.isChunkLoaded()) { a.clear(); continue; }
@@ -109,10 +113,15 @@ public final class Story extends JavaPlugin implements Listener {
 
     private final class MovingModel {
         final Rig rig;
+        final Actor actor;
+        final String id;
         final Matrix4f placement;
+        final List<Slime> targets = new ArrayList<>();
+        private String clip = "idle";
+        private int clipStart;
         final List<ItemDisplay> displays = new ArrayList<>();
         MovingModel(Actor actor,String id,float y,float z) {
-            rig=rigs.get(id);
+            this.actor=actor;this.id=id;rig=rigs.get(id);
             // У исходных моделей морда ориентирована на -Z. Поворот согласуем с yaw Minecraft.
             placement=new Matrix4f().rotateY((float)Math.toRadians(180-actor.home.getYaw())).translate(0,y,z);
             Location origin=actor.home.clone();
@@ -129,17 +138,46 @@ public final class Story extends JavaPlugin implements Listener {
                     d.setDisplayHeight(16);
                     d.setViewRange(1.0f);
                     d.setInterpolationDuration(2);
-                    d.setTransformationMatrix(rig.matrix("idle",tick,part,placement));
+                    d.setTransformationMatrix(rig.matrix("idle",tick,part,placement,true));
                 });
                 displays.add(display);actor.entities.add(display);
             }
+            // Живая, невидимая цель, привязанная к торсу, а не к визуальным ItemDisplay.
+            // Второй объём крысы покрывает голову; урон поступает в общий запас здоровья.
+            switch(id) {
+                case "rat" -> { target(0,0,.18f,3,24); target(0,.35f,-.95f,2,24); }
+                case "dragon" -> target(0,.35f,0,4,60);
+                case "rider" -> target(0,.35f,0,2,30);
+            }
+        }
+        void target(float x,float y,float z,int size,double health) {
+            Vector3f p=placement.transformPosition(new Vector3f(x,y,z));
+            Location l=actor.home.clone().add(p.x,p.y,p.z);
+            Slime target=world.spawn(l,Slime.class,m->{
+                prepare(m);
+                m.setSize(size);
+                m.setInvisible(true);
+                m.setInvulnerable(false);
+                var hp=Objects.requireNonNull(m.getAttribute(Attribute.MAX_HEALTH));
+                hp.setBaseValue(health);m.setHealth(health);
+                Objects.requireNonNull(m.getAttribute(Attribute.KNOCKBACK_RESISTANCE)).setBaseValue(1);
+            });
+            if(!target.isValid())throw new IllegalStateException("Не создан объём попадания "+id);
+            targets.add(target);actor.entities.add(target);hitboxes.put(target.getUniqueId(),this);
+        }
+        Slime primary(){return targets.getFirst();}
+        void play(String name) {
+            if(rig.clips.containsKey(name)){clip=name;clipStart=tick;}
         }
         void update(int tick){
+            if(!clip.equals("idle")&&!clip.equals("death")&&tick-clipStart>=rig.duration(clip))clip="idle";
+            boolean loop=clip.equals("idle");
+            int elapsed=loop?tick:tick-clipStart;
             for(int i=0;i<displays.size();i++){
                 ItemDisplay d=displays.get(i);
                 if(!d.isValid())continue;
                 d.setInterpolationDelay(0);
-                d.setTransformationMatrix(rig.matrix("idle",tick,i,placement));
+                d.setTransformationMatrix(rig.matrix(clip,elapsed,i,placement,loop));
             }
         }
     }
@@ -149,9 +187,10 @@ public final class Story extends JavaPlugin implements Listener {
         final Location home;
         final List<Entity> entities = new ArrayList<>();
         final List<MovingModel> models = new ArrayList<>();
+        boolean defeated;
         Actor(String id, String name, Location home) { this.id=id; this.name=name; this.home=home; }
         void clear() {
-            for (Entity e : entities) if (e.isValid()) e.remove();
+            for (Entity e : entities) { hitboxes.remove(e.getUniqueId()); if (e.isValid()) e.remove(); }
             entities.clear();models.clear();
         }
         void spawn() {
@@ -161,7 +200,7 @@ public final class Story extends JavaPlugin implements Listener {
                 case "rider" -> {
                     // Два скелета закреплены в одной системе координат; всадник сидит на спине дракона.
                     models.add(new MovingModel(this,"dragon",0,0));
-                    models.add(new MovingModel(this,"rider",1.14f,-.35f));
+                    models.add(new MovingModel(this,"rider",1.27f,-.16f));
                 }
                 case "herald" -> {
                     Horse horse=world.spawn(home,Horse.class,h->{
@@ -179,8 +218,46 @@ public final class Story extends JavaPlugin implements Listener {
 
     @EventHandler(priority=EventPriority.HIGHEST, ignoreCancelled=true)
     public void damage(EntityDamageEvent e) {
-        if (e.getEntity().getScoreboardTags().contains(TAG)
-            || e instanceof EntityDamageByEntityEvent d && d.getDamager().getScoreboardTags().contains(TAG)) e.setCancelled(true);
+        if(e instanceof EntityDamageByEntityEvent d && d.getDamager().getScoreboardTags().contains(TAG)){
+            e.setCancelled(true); return;
+        }
+        if(!e.getEntity().getScoreboardTags().contains(TAG))return;
+        MovingModel model=hitboxes.get(e.getEntity().getUniqueId());
+        if(model==null||model.actor.defeated){e.setCancelled(true);return;}
+        // Временные цели получают именно боевой урон, не погибают от окружения.
+        if(!(e instanceof EntityDamageByEntityEvent)&&e.getCause()!=EntityDamageEvent.DamageCause.CUSTOM){
+            e.setCancelled(true);return;
+        }
+        if(!e.getEntity().equals(model.primary())){
+            e.setCancelled(true);
+            model.primary().damage(e.getDamage(),e.getDamageSource());
+        }
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void hurt(EntityDamageEvent e){
+        MovingModel model=hitboxes.get(e.getEntity().getUniqueId());
+        if(model!=null&&e.getFinalDamage()>0)model.play("hurt");
+    }
+    @EventHandler
+    public void death(EntityDeathEvent e){
+        MovingModel model=hitboxes.get(e.getEntity().getUniqueId());
+        if(model==null)return;
+        e.getDrops().clear();e.setDroppedExp(0);
+        Actor a=model.actor;
+        // Это этап проверки персонажей, без сценария боя и наград.
+        // Сцена исчезает после смерти цели и не восстанавливается до рестарта.
+        a.defeated=true;
+        for(MovingModel other:a.models)for(Slime target:other.targets){
+            hitboxes.remove(target.getUniqueId());
+            if(!target.equals(e.getEntity()))target.remove();
+        }
+        model.play("death");
+        int delay=model.rig.clips.containsKey("death")?model.rig.duration("death"):1;
+        getServer().getScheduler().runTaskLater(this,a::clear,delay+2L);
+    }
+    @EventHandler
+    public void split(SlimeSplitEvent e){
+        if(e.getEntity().getScoreboardTags().contains(TAG))e.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void interact(PlayerInteractEntityEvent e){

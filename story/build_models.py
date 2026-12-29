@@ -13,6 +13,10 @@ HERE = Path(__file__).resolve().parent
 SRC = Path(__import__('sys').argv[1]).resolve()
 PACK = HERE / 'actors-pack.zip'
 NS = 'quest_story'
+# ItemDisplayRenderer adds a local 180-degree Y rotation AFTER the display
+# transformation. Cancel it on the right, around each part's own centre;
+# rotating the entire actor instead would also move all bone pivots.
+CLIENT_ITEM_TURN = np.diag([-1., 1., -1., 1.])
 def compact(j): return json.dumps(j, separators=(',', ':'), ensure_ascii=False)
 def t(v):
     m = np.eye(4); m[:3, 3] = v; return m
@@ -95,7 +99,7 @@ def model(pack,id,j,actor_scale,seat=False):
         # Since the client uses a separate item atlas, the sprites must be in item/.
         path=f'assets/{NS}/textures/item/story/{id}/t{i}.png'
         b=io.BytesIO();img.save(b,'PNG');pack.writestr(path,b.getvalue())
-        # Animated texture on the Fallen King's crown is a vertical frame strip.
+        # For animated textures, preserve the original vertical frame strip.
         uw=tex.get('uv_width') or j['resolution']['width']; uh=tex.get('uv_height') or j['resolution']['height']
         frame_h=round(img.width*uh/uw)
         if frame_h<img.height and img.height%frame_h==0:
@@ -148,8 +152,11 @@ def model(pack,id,j,actor_scale,seat=False):
                 ch=anim_data.get(uuid,{})
                 rot=sample(ch.get('rotation'),time,[0,0,0])
                 # Seated pose for the idle rider only. The combat clips keep their source pose.
-                if seat and name=='idle':
-                    pose={'r_leg':[55,0,-28],'l_leg':[55,0,28],'r_foot':[-35,0,0],'l_foot':[-35,0,0]}
+                if seat and name in ('idle','hurt'):
+                    # Hollowmail's thighs open outwards, knees bend around the saddle.
+                    pose={'legR0':[35,0,55],'legL0':[35,0,-55],
+                          'legR1':[-45,0,0],'legL1':[-45,0,0],
+                          'sabatonR':[10,0,0],'sabatonL':[10,0,0]}
                     rot=rot+pose.get(g['name'],[0,0,0])
                 pos=sample(ch.get('position'),time,[0,0,0]);scale=sample(ch.get('scale'),time,[1,1,1])
                 matrix=around(g.get('origin',[0,0,0]),r(g.get('rotation') or [0,0,0])@r(rot),scale,pos)
@@ -157,7 +164,7 @@ def model(pack,id,j,actor_scale,seat=False):
             for key,parent,local in parts:
                 m=s([actor_scale/16]*3)@(matrices[parent] if parent is not None else np.eye(4))@local
                 # 3x4 affine matrix, encoded column-major for JOML.
-                raw.write(struct.pack('>12f',*m[:3,:].T.ravel()))
+                raw.write(struct.pack('>12f',*(m@CLIENT_ITEM_TURN)[:3,:].T.ravel()))
     (HERE/'rigs').mkdir(exist_ok=True)
     (HERE/'rigs'/f'{id}.bin.gz').write_bytes(gzip.compress(raw.getvalue(),compresslevel=9,mtime=0))
     print(id,'parts',len(parts),'clips',len(animations),'rig bytes', (HERE/'rigs'/f'{id}.bin.gz').stat().st_size)
@@ -168,7 +175,5 @@ with zipfile.ZipFile(PACK,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as pack:
         pack.writestr(f'assets/{NS}/textures/entity/{k}.png',skin(SRC/f))
     for id,f,scale in [('wraith','hooded-wraith.bbmodel',.57),('rat','plague-rat.bbmodel',1.55),('dragon','animated-dragon.bbmodel',.85)]:
         model(pack,id,json.loads((SRC/f).read_text()),scale)
-    with zipfile.ZipFile(SRC/'FallenKing v2.1.2.zip') as archive:
-        j=json.loads(archive.read(next(n for n in archive.namelist() if n.endswith('.bbmodel'))))
-        model(pack,'rider',j,.65,True)
+    model(pack,'rider',json.loads((SRC/'hollowmail-cursed-knight.bbmodel').read_text()),.65,True)
 print('Pack bytes',PACK.stat().st_size)
