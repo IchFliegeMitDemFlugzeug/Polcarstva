@@ -1,8 +1,8 @@
 """Convert supplied Blockbench models to vanilla Java item-display parts.
 No external assets are downloaded. The output pack and rig animation files can be
-rebuilt from the original user-provided files using Python, NumPy, SciPy and Pillow.
+rebuilt from the original user-provided files using Python, NumPy, SciPy, Pillow and ImageMagick.
 """
-import base64, gzip, io, json, math, struct, zipfile
+import base64, gzip, io, json, math, struct, subprocess, zipfile
 from collections import defaultdict
 from pathlib import Path
 import numpy as np
@@ -85,8 +85,15 @@ def model(pack,id,j,actor_scale,seat=False):
     walk(j['outliner'])
     textures={}
     for i,tex in enumerate(j['textures']):
-        data=base64.b64decode(tex['source'].split(',',1)[1]); img=Image.open(io.BytesIO(data)).convert('RGBA')
-        path=f'assets/{NS}/textures/story/{id}/t{i}.png'
+        data=base64.b64decode(tex['source'].split(',',1)[1])
+        if id=='wraith':
+            # Weathered charcoal cloth, subdued eyes/claws, unchanged UV and alpha.
+            data=subprocess.run(['magick','png:-','-colorspace','gray','-colorspace','sRGB',
+                '-channel','RGB','-gamma','1.45','+level','3%,58%','+channel','png:-'],
+                input=data,stdout=subprocess.PIPE,check=True).stdout
+        img=Image.open(io.BytesIO(data)).convert('RGBA')
+        # Since the client uses a separate item atlas, the sprites must be in item/.
+        path=f'assets/{NS}/textures/item/story/{id}/t{i}.png'
         b=io.BytesIO();img.save(b,'PNG');pack.writestr(path,b.getvalue())
         # Animated texture on the Fallen King's crown is a vertical frame strip.
         uw=tex.get('uv_width') or j['resolution']['width']; uh=tex.get('uv_height') or j['resolution']['height']
@@ -118,7 +125,7 @@ def model(pack,id,j,actor_scale,seat=False):
         if not out:continue
         key=f'{id}/p{len(parts):03}'
         used={f['texture'][1:] for e in out for f in e['faces'].values()}
-        pack.writestr(f'assets/{NS}/models/story/{key}.json',compact({'textures':{k:f'{NS}:story/{id}/{k}' for k in sorted(used)},'elements':out,'gui_light':'front'}))
+        pack.writestr(f'assets/{NS}/models/story/{key}.json',compact({'textures':{k:f'{NS}:item/story/{id}/{k}' for k in sorted(used)},'elements':out,'gui_light':'front'}))
         pack.writestr(f'assets/{NS}/items/{key}.json',compact({'model':{'type':'minecraft:model','model':f'{NS}:story/{key}'}}))
         # Local matrix from model-space pixels to item-display local units.
         local=around(pivot,r(rot),[1,1,1],[0,0,0])@t(center)@s([16*factor]*3)

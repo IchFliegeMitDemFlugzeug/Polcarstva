@@ -21,7 +21,7 @@ public final class Story extends JavaPlugin implements Listener {
     private static final String TAG = "polcarstva_story_actor";
     private static final UUID PACK = UUID.fromString("65e9faab-4bd0-4101-b301-b7203256a804");
     private static final String URL = "https://raw.githubusercontent.com/IchFliegeMitDemFlugzeug/Polcarstva/main/story/actors-pack.zip";
-    private static final byte[] HASH = HexFormat.of().parseHex("3a3fdce28f0608f567661f199a23ce4365a9996d");
+    private static final byte[] HASH = HexFormat.of().parseHex("bec661db4cbee43702b79f34d235190a1cd218e7");
     private final List<Actor> actors = new ArrayList<>();
     private final Map<String,Rig> rigs = new HashMap<>();
     private World world;
